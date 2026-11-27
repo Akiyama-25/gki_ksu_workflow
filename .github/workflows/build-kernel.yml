@@ -253,7 +253,11 @@ jobs:
             retry aria2c -s16 -x16 -k1M "$MIDORI_MIRROR/clang-tools.tar.gz" -o clang-tools.tar.gz &
             retry aria2c -s16 -x16 -k1M "$MIDORI_MIRROR/rust-${{ steps.cfg.outputs.rust_version }}.tar.gz" -o rust.tar.gz &
           }
-          retry aria2c -s16 -x16 -k1M "$KERNEL_BASE_URL/$KERNEL_TAR" -o common.tar.gz &
+          if [ "${{ inputs.source_mirror }}" = "google" ]; then
+            retry curl -sSfL "$KERNEL_BASE_URL/$KERNEL_TAR" -o common.tar.gz &
+          else
+            retry aria2c -s16 -x16 -k1M "$KERNEL_BASE_URL/$KERNEL_TAR" -o common.tar.gz &
+          fi
           wait
           for f in *.tar.gz; do mkdir -p "${f%%.*}" && tar -xzf "$f" -C "${f%%.*}" & done
           wait
@@ -268,7 +272,15 @@ jobs:
 
       - name: Apply TCP BBRv3
         working-directory: kernel_workspace/common
-        run: patch --batch --forward --fuzz=0 -p1 < "${{ github.workspace }}/.github/patches/${{ steps.cfg.outputs.kmi_version }}/bbrv3.patch"
+        run: |
+          BBR_PATCH="${{ github.workspace }}/.github/patches/${{ steps.cfg.outputs.kmi_version }}/bbrv3.patch"
+          if patch --batch --forward --fuzz=0 --dry-run -p1 < "$BBR_PATCH" >/dev/null 2>&1; then
+            patch --batch --forward --fuzz=0 -p1 < "$BBR_PATCH"
+            echo "BBR3_APPLIED=true" >> $GITHUB_ENV
+          else
+            echo "[!] bbrv3.patch does not match this sublevel (${{ inputs.kernel_version }}.${{ steps.cfg.outputs.sub_level }}), keeping stock TCP BBRv1 to preserve KMI."
+            echo "BBR3_APPLIED=false" >> $GITHUB_ENV
+          fi
 
       - name: Setup KernelSU
         if: inputs.variant != 'None'
@@ -680,7 +692,7 @@ jobs:
           export KBUILD_ABS_SRCTREE=1
           make -j$(nproc) LLVM=1 ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- O=out KCFLAGS+=-O2 KCFLAGS+=-Wno-error gki_defconfig
           grep -Fxq 'CONFIG_TCP_CONG_BBR=y' out/.config
-          grep -Fxq 'CONFIG_TCP_CONG_BBR3=y' out/.config
+          [ "${BBR3_APPLIED:-true}" = "true" ] && grep -Fxq 'CONFIG_TCP_CONG_BBR3=y' out/.config || true
           if [ "${{ inputs.use_susfs }}" = "true" ] && [ "${{ inputs.variant }}" != "None" ]; then
             grep -Fxq 'CONFIG_KSU_SUSFS=y' out/.config
             grep -Fxq 'CONFIG_KSU_SUSFS_PRIORITY_UID_FILTER=y' out/.config

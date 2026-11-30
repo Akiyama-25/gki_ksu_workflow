@@ -40,7 +40,7 @@ jobs:
             exit 0
           fi
 
-          # 1. Current pinned 6.1 kernel commit from kernel_versions.json
+          # 1. Current latest 6.1 kernel commit from kernel_versions.json
           sub_level=$(jq -r '.["6.1"].default_sub_level' .github/config/kernel_versions.json)
           kernel_sha=$(jq -r --arg s "$sub_level" '.["6.1"].revisions[$s].commit' .github/config/kernel_versions.json | cut -c1-7)
 

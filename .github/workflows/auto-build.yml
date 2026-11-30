@@ -1,0 +1,113 @@
+name: Auto Check & Build Kernel
+
+on:
+  schedule:
+    # Run daily at 21:30 UTC (05:30 CST), after update.yml & sync-susfs.yml (20:35 UTC)
+    - cron: '30 21 * * *'
+  workflow_dispatch:
+    inputs:
+      force_build:
+        description: 'Force build even if no upstream updates are detected'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  actions: write
+  contents: write
+  packages: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      needs_build: ${{ steps.compare.outputs.needs_build }}
+      reason: ${{ steps.compare.outputs.reason }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - name: Check upstream KSU / SUSFS / Kernel updates
+        id: compare
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if [ "${{ inputs.force_build }}" = "true" ]; then
+            echo "needs_build=true" >> "$GITHUB_OUTPUT"
+            echo "reason=Force build requested" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # 1. Current pinned 6.1 kernel commit from kernel_versions.json
+          sub_level=$(jq -r '.["6.1"].default_sub_level' .github/config/kernel_versions.json)
+          kernel_sha=$(jq -r --arg s "$sub_level" '.["6.1"].revisions[$s].commit' .github/config/kernel_versions.json | cut -c1-7)
+
+          # 2. Latest MidoriSU-OX (tiann/KernelSU:main) commit
+          ksu_sha=$(git ls-remote https://github.com/tiann/KernelSU.git refs/heads/main | awk '{print substr($1,1,7)}')
+
+          # 3. Latest SUSFS4KSU (gki-android14-6.1) commit
+          susfs_sha=$(git ls-remote https://gitlab.com/simonpunk/susfs4ksu.git refs/heads/gki-android14-6.1 2>/dev/null | awk '{print substr($1,1,7)}')
+          if [ -z "$susfs_sha" ]; then
+            susfs_sha=$(git ls-remote https://github.com/midori01/susfs4ksu.git refs/heads/gki-android14-6.1 2>/dev/null | awk '{print substr($1,1,7)}')
+          fi
+
+          echo "Latest 6.1.$sub_level commit: ${kernel_sha:-unknown}"
+          echo "Latest MidoriSU-OX commit:    ${ksu_sha:-unknown}"
+          echo "Latest SUSFS4KSU commit:      ${susfs_sha:-unknown}"
+
+          # Fetch latest non-prerelease "GKI Kernel - 6.1" release body
+          last_body=$(gh api "repos/${{ github.repository }}/releases?per_page=20" \
+            --jq '[.[] | select(.prerelease == false and .name == "GKI Kernel - 6.1")][0].body // ""')
+
+          if [ -z "$last_body" ]; then
+            echo "No previous 'GKI Kernel - 6.1' release found; triggering build."
+            echo "needs_build=true" >> "$GITHUB_OUTPUT"
+            echo "reason=No previous 6.1 release" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          reasons=""
+          if [ -n "$kernel_sha" ] && ! echo "$last_body" | grep -q "\`${kernel_sha}\`"; then
+            reasons="${reasons}kernel(${kernel_sha}) "
+          fi
+          if [ -n "$ksu_sha" ] && ! echo "$last_body" | grep -q "\`${ksu_sha}\`"; then
+            reasons="${reasons}ksu(${ksu_sha}) "
+          fi
+          if [ -n "$susfs_sha" ] && ! echo "$last_body" | grep -q "\`${susfs_sha}\`"; then
+            reasons="${reasons}susfs(${susfs_sha}) "
+          fi
+
+          if [ -n "$reasons" ]; then
+            echo "Updates detected: $reasons"
+            echo "needs_build=true" >> "$GITHUB_OUTPUT"
+            echo "reason=$reasons" >> "$GITHUB_OUTPUT"
+          else
+            echo "Already up to date; skipping build."
+            echo "needs_build=false" >> "$GITHUB_OUTPUT"
+            echo "reason=Up to date" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: check
+    if: needs.check.outputs.needs_build == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      source_mirror: 'google'
+      kernel_version: '6.1'
+      ksu_variant: 'MidoriSU-OX'
+      enable_susfs: true
+      use_extra_features: true
+      use_ccache: true
+      use_adios: false
+      build_adios_module: false
+      build_tcp_congestion_module: false
+      use_lz4_zstd: false
+      use_droidspaces: false
+      use_rekernel: false
+      use_vpnhide: false
+      use_nomount: false
+      use_fgetpriority: false
+      sync_upstream: false
+      release_type: 'release'

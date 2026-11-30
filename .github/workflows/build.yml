@@ -156,6 +156,108 @@ on:
           - release
           - pre-release
           - no-release
+  workflow_call:
+    inputs:
+      source_mirror:
+        required: false
+        default: 'midori'
+        type: string
+      kernel_version:
+        required: false
+        default: '6.12'
+        type: string
+      ksu_variant:
+        required: false
+        default: 'all'
+        type: string
+      midorisu_bk_hook_mode:
+        required: false
+        default: 'manual'
+        type: string
+      midorisu_xx_hook_mode:
+        required: false
+        default: 'branch link hijacking'
+        type: string
+      midorisu_xx_kpatch_compat:
+        required: false
+        default: false
+        type: boolean
+      ksu_debug:
+        required: false
+        default: false
+        type: boolean
+      use_ccache:
+        required: false
+        default: true
+        type: boolean
+      use_adios:
+        required: false
+        default: true
+        type: boolean
+      build_adios_module:
+        required: false
+        default: false
+        type: boolean
+      build_tcp_congestion_module:
+        required: false
+        default: false
+        type: boolean
+      use_lz4_zstd:
+        required: false
+        default: false
+        type: boolean
+      use_droidspaces:
+        required: false
+        default: true
+        type: boolean
+      use_rekernel:
+        required: false
+        default: true
+        type: boolean
+      use_vpnhide:
+        required: false
+        default: true
+        type: boolean
+      use_nomount:
+        required: false
+        default: true
+        type: boolean
+      use_fgetpriority:
+        required: false
+        default: true
+        type: boolean
+      use_extra_features:
+        required: false
+        default: true
+        type: boolean
+      enable_susfs:
+        required: false
+        default: true
+        type: boolean
+      sync_upstream:
+        required: false
+        default: false
+        type: boolean
+      susfs_commit:
+        required: false
+        default: ''
+        type: string
+      kernel_localversion:
+        required: false
+        default: ''
+        type: string
+      build_timestamp:
+        required: false
+        default: ''
+        type: string
+      build_user_host:
+        required: false
+        default: 'midori@build-host'
+        type: string
+      release_type:
+        required: false
+        default: 'release'
+        type: string
 
 permissions:
   actions: write

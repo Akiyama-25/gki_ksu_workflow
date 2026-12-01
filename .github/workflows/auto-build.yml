@@ -107,7 +107,7 @@ jobs:
       use_droidspaces: false
       use_rekernel: false
       use_vpnhide: false
-      use_nomount: false
-      use_fgetpriority: false
+      use_nomount: true
+      use_fgetpriority: true
       sync_upstream: false
       release_type: 'release'

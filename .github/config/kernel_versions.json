@@ -1,18 +1,17 @@
 {
   "6.1": {
     "android_version": "android14",
-    "default_sub_level": "138",
-    "use_lts": false,
+    "default_sub_level": "193",
+    "use_lts": true,
     "revisions": {
-      "138": {
-        "asb_date": "2025-06",
-        "default_r": "r17",
+      "193": {
+        "asb_date": "lts",
+        "default_r": "r00",
         "supported_r": [
-          "r17",
-          "none"
+          "r00"
         ],
-        "commit": "f2681ce7440d05ef680bcff09fe32be0d544648d",
-        "commit_date": "2026-04-20 13:41:24 +0100"
+        "commit": "d5e1e0991dbbe9d23cfdfd9340bd5a033059a196",
+        "commit_date": "2026-11-25 05:41:52 +0000"
       }
     },
     "default_clang": "r487747c",

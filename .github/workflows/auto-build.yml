@@ -40,7 +40,7 @@ jobs:
             exit 0
           fi
 
-          # 1. Current pinned 6.1 kernel commit from kernel_versions.json
+          # 1. Current latest 6.1 kernel commit from kernel_versions.json
           sub_level=$(jq -r '.["6.1"].default_sub_level' .github/config/kernel_versions.json)
           kernel_sha=$(jq -r --arg s "$sub_level" '.["6.1"].revisions[$s].commit' .github/config/kernel_versions.json | cut -c1-7)
 
@@ -100,14 +100,14 @@ jobs:
       enable_susfs: true
       use_extra_features: true
       use_ccache: true
-      use_adios: true
+      use_adios: false
       build_adios_module: false
       build_tcp_congestion_module: false
       use_lz4_zstd: false
       use_droidspaces: false
       use_rekernel: false
-      use_vpnhide: true
-      use_nomount: true
+      use_vpnhide: false
+      use_nomount: false
       use_fgetpriority: false
       sync_upstream: false
       release_type: 'release'

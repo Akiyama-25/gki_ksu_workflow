@@ -216,51 +216,66 @@ jobs:
       - name: Download Toolchains & Kernel Source
         run: |
           mkdir -p kernel_workspace && cd kernel_workspace
+          REPO_MIRROR="https://github.com/${{ github.repository }}/releases/download/${{ steps.cfg.outputs.mirror_tag }}"
           MIDORI_MIRROR="https://github.com/midori01/gki_ksu_workflow/releases/download/${{ steps.cfg.outputs.mirror_tag }}"
           CLANG_TAR="clang-${{ steps.cfg.outputs.clang_version }}.tar.gz"
           case "${{ steps.cfg.outputs.asb_date }}" in
             lts)
               branch="${{ steps.cfg.outputs.android_version }}-${{ inputs.kernel_version }}-lts"
               KERNEL_TAR="${branch}.tar.gz"
-              if [ "${{ inputs.source_mirror }}" = "google" ]; then
-                KERNEL_BASE_URL="https://android.googlesource.com/kernel/common/+archive/refs/heads"
-              else
-                KERNEL_BASE_URL="$MIDORI_MIRROR"
-              fi ;;
+              GOOGLE_URL="https://android.googlesource.com/kernel/common/+archive/refs/heads/$KERNEL_TAR" ;;
             *)
               if [ "${{ steps.cfg.outputs.r_version }}" = "none" ]; then
                 branch="${{ steps.cfg.outputs.android_version }}-${{ inputs.kernel_version }}-${{ steps.cfg.outputs.asb_date }}"
                 KERNEL_TAR="${branch}.tar.gz"
-                if [ "${{ inputs.source_mirror }}" = "google" ]; then
-                  KERNEL_BASE_URL="https://android.googlesource.com/kernel/common/+archive/refs/heads"
-                else
-                  KERNEL_BASE_URL="$MIDORI_MIRROR"
-                fi
+                GOOGLE_URL="https://android.googlesource.com/kernel/common/+archive/refs/heads/$KERNEL_TAR"
               else
                 tag="${{ steps.cfg.outputs.android_version }}-${{ inputs.kernel_version }}-${{ steps.cfg.outputs.asb_date }}_${{ steps.cfg.outputs.r_version }}"
                 KERNEL_TAR="${tag}.tar.gz"
-                if [ "${{ inputs.source_mirror }}" = "google" ]; then
-                  KERNEL_BASE_URL="https://android.googlesource.com/kernel/common/+archive/refs/tags"
-                else
-                  KERNEL_BASE_URL="$MIDORI_MIRROR"
-                fi
+                GOOGLE_URL="https://android.googlesource.com/kernel/common/+archive/refs/tags/$KERNEL_TAR"
               fi ;;
           esac
+          resolve_mirror_url() {
+            local file="$1"
+            if curl -sfIL --connect-timeout 10 "$REPO_MIRROR/$file" >/dev/null 2>&1; then
+              echo "$REPO_MIRROR/$file"
+            elif curl -sfIL --connect-timeout 10 "$MIDORI_MIRROR/$file" >/dev/null 2>&1; then
+              echo "$MIDORI_MIRROR/$file"
+            else
+              echo ""
+            fi
+          }
           retry() { for i in $(seq 1 30); do "$@" && return 0; echo "Retry $i/30..."; sleep 30; done; return 1; }
-          retry aria2c -s16 -x16 -k1M "$MIDORI_MIRROR/$CLANG_TAR" -o clang.tar.gz &
-          retry aria2c -s16 -x16 -k1M "$MIDORI_MIRROR/build-tools.tar.gz" -o build-tools.tar.gz &
+          pids=""
+          CLANG_URL=$(resolve_mirror_url "$CLANG_TAR")
+          BUILD_TOOLS_URL=$(resolve_mirror_url "build-tools.tar.gz")
+          [ -n "$CLANG_URL" ] || { echo "::error::Missing $CLANG_TAR on mirrors"; exit 1; }
+          [ -n "$BUILD_TOOLS_URL" ] || { echo "::error::Missing build-tools.tar.gz on mirrors"; exit 1; }
+          retry aria2c -s16 -x16 -k1M "$CLANG_URL" -o clang.tar.gz & pids="$pids $!"
+          retry aria2c -s16 -x16 -k1M "$BUILD_TOOLS_URL" -o build-tools.tar.gz & pids="$pids $!"
           [ "${{ steps.cfg.outputs.rust_enabled }}" = "true" ] && {
-            retry aria2c -s16 -x16 -k1M "$MIDORI_MIRROR/clang-tools.tar.gz" -o clang-tools.tar.gz &
-            retry aria2c -s16 -x16 -k1M "$MIDORI_MIRROR/rust-${{ steps.cfg.outputs.rust_version }}.tar.gz" -o rust.tar.gz &
+            CLANG_TOOLS_URL=$(resolve_mirror_url "clang-tools.tar.gz")
+            RUST_URL=$(resolve_mirror_url "rust-${{ steps.cfg.outputs.rust_version }}.tar.gz")
+            [ -n "$CLANG_TOOLS_URL" ] || { echo "::error::Missing clang-tools.tar.gz on mirrors"; exit 1; }
+            [ -n "$RUST_URL" ] || { echo "::error::Missing rust-${{ steps.cfg.outputs.rust_version }}.tar.gz on mirrors"; exit 1; }
+            retry aria2c -s16 -x16 -k1M "$CLANG_TOOLS_URL" -o clang-tools.tar.gz & pids="$pids $!"
+            retry aria2c -s16 -x16 -k1M "$RUST_URL" -o rust.tar.gz & pids="$pids $!"
           }
           if [ "${{ inputs.source_mirror }}" = "google" ]; then
-            retry curl -sSfL "$KERNEL_BASE_URL/$KERNEL_TAR" -o common.tar.gz &
+            retry curl -sSfL "$GOOGLE_URL" -o common.tar.gz & pids="$pids $!"
           else
-            retry aria2c -s16 -x16 -k1M "$KERNEL_BASE_URL/$KERNEL_TAR" -o common.tar.gz &
+            KERNEL_URL=$(resolve_mirror_url "$KERNEL_TAR")
+            if [ -n "$KERNEL_URL" ]; then
+              retry aria2c -s16 -x16 -k1M "$KERNEL_URL" -o common.tar.gz & pids="$pids $!"
+            else
+              echo "[!] $KERNEL_TAR not found on GitHub mirrors, falling back to Google AOSP..."
+              retry curl -sSfL "$GOOGLE_URL" -o common.tar.gz & pids="$pids $!"
+            fi
           fi
-          wait
-          for f in *.tar.gz; do mkdir -p "${f%%.*}" && tar -xzf "$f" -C "${f%%.*}" & done
-          wait
+          for p in $pids; do wait "$p"; done
+          pids=""
+          for f in *.tar.gz; do mkdir -p "${f%%.*}" && tar -xzf "$f" -C "${f%%.*}" & pids="$pids $!"; done
+          for p in $pids; do wait "$p"; done
           rm -f *.tar.gz
           rm -f common/android/abi_gki_protected_exports_* || true
           [[ "${{ inputs.kernel_version }}" == "6.6" ]] && echo "device_find_any_child" >> common/android/abi_gki_aarch64_xiaomi || true

@@ -117,7 +117,7 @@ jobs:
     env:
       DS_SUFFIX: ${{ inputs.use_droidspaces && '-DS' || '' }}
       SUSFS_SUFFIX: ${{ inputs.use_susfs && '-SUSFS' || '' }}
-      ADIOS_SUFFIX: ${{ inputs.use_adios && inputs.kernel_version != '6.1' && '-ADIOS' || '' }}
+      ADIOS_SUFFIX: ${{ inputs.use_adios && '-ADIOS' || '' }}
       ZRAM_SUFFIX: ${{ inputs.use_lz4_zstd && inputs.kernel_version == '6.12' && '-LZ4ZSTD' || '' }}
       NM_SUFFIX: ${{ inputs.use_nomount && '-NM' || '' }}
       CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -167,7 +167,7 @@ jobs:
         id: ccache-key
         run: |
           group="ccache_${{ inputs.kernel_version }}_${{ inputs.use_susfs && 'susfs' || 'nosusfs' }}.${{ inputs.use_droidspaces && 'ds' || 'nods' }}"
-          combo="${group}_${{ inputs.variant }}${{ inputs.use_adios && inputs.kernel_version != '6.1' && '.adios' || '' }}${{ inputs.use_lz4_zstd && inputs.kernel_version == '6.12' && '.lz4zstd' || '' }}${{ inputs.use_nomount && '.nm' || '' }}"
+          combo="${group}_${{ inputs.variant }}${{ inputs.use_adios && '.adios' || '' }}${{ inputs.use_lz4_zstd && inputs.kernel_version == '6.12' && '.lz4zstd' || '' }}${{ inputs.use_nomount && '.nm' || '' }}"
           sub="${combo}_${{ steps.cfg.outputs.sub_level }}"
           rev="${sub}_${{ steps.cfg.outputs.asb_date }}${{ steps.cfg.outputs.r_suffix }}"
           echo "key=${rev}_${{ github.run_id }}" >> $GITHUB_OUTPUT
@@ -489,8 +489,8 @@ jobs:
         run: |
           python3 "${{ github.workspace }}/.github/scripts/fix_pcm_wait_time.py"
 
-      - name: Apply ADIOS I/O Scheduler (6.6/6.12 only)
-        if: inputs.use_adios && inputs.kernel_version != '6.1'
+      - name: Apply ADIOS I/O Scheduler
+        if: inputs.use_adios
         working-directory: kernel_workspace/common
         run: |
           patch -p1 --forward --fuzz=3 < "${{ github.workspace }}/.github/patches/${{ steps.cfg.outputs.kmi_version }}/adios.patch"
@@ -534,7 +534,7 @@ jobs:
             final_klv="${{ inputs.kernel_localversion }}"
             [[ "$final_klv" == -* ]] || final_klv="-$final_klv"
           else
-            suffix="-midori${{ inputs.use_susfs && '-sus' || '' }}${{ inputs.use_adios && inputs.kernel_version != '6.1' && '-adios' || '' }}${{ inputs.use_droidspaces && '-ds' || '' }}${{ inputs.use_nomount && '-nomount' || '' }}"
+            suffix="-midori${{ inputs.use_susfs && '-sus' || '' }}${{ inputs.use_adios && '-adios' || '' }}${{ inputs.use_droidspaces && '-ds' || '' }}${{ inputs.use_nomount && '-nomount' || '' }}"
             kmi=$(grep -m1 -h -E '^[[:space:]]*KMI_GENERATION=' build.config.constants build.config.common 2>/dev/null | grep -oP '\d+' | head -n 1)
             final_klv="-${{ steps.cfg.outputs.android_version }}${kmi:+-$kmi}$suffix"
           fi

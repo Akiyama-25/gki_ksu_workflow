@@ -26,7 +26,7 @@ on:
       use_nomount:
         required: false
         type: boolean
-        default: true
+        default: false
       use_fgetpriority:
         required: false
         type: boolean
@@ -504,6 +504,16 @@ jobs:
         run: |
           python3 "${{ github.workspace }}/.github/scripts/fix_pcm_wait_time.py"
 
+      - name: Apply pgsize_migration Fix
+        working-directory: kernel_workspace/common
+        run: |
+          if python3 "${{ github.workspace }}/.github/scripts/fix_pgsize_migration.py"; then
+            echo "PGSIZE_MIGRATION_FIXED=true" >> $GITHUB_ENV
+          else
+            echo "PGSIZE_MIGRATION_FIXED=false" >> $GITHUB_ENV
+            exit 1
+          fi
+
       - name: Apply ADIOS I/O Scheduler (6.6/6.12 only)
         if: inputs.use_adios && inputs.kernel_version != '6.1'
         working-directory: kernel_workspace/common
@@ -587,6 +597,7 @@ jobs:
           echo "${CVE_43499_FIXED:-false}" > "$COMMIT_DIR/cve_43499_fixed_${{ inputs.kernel_version }}.${{ inputs.sub_level }}"
           echo "${CVE_64560_FIXED:-false}" > "$COMMIT_DIR/cve_64560_fixed_${{ inputs.kernel_version }}.${{ inputs.sub_level }}"
           echo "${CVE_98260_FIXED:-false}" > "$COMMIT_DIR/cve_98260_fixed_${{ inputs.kernel_version }}.${{ inputs.sub_level }}"
+          echo "${PGSIZE_MIGRATION_FIXED:-false}" > "$COMMIT_DIR/pgsize_migration_fixed_${{ inputs.kernel_version }}.${{ inputs.sub_level }}"
           [ "${{ inputs.variant }}" = "None" ] || cd KernelSU
           save_ksu_commit() {
             git rev-parse HEAD > "$COMMIT_DIR/${1}_ksu_commit"

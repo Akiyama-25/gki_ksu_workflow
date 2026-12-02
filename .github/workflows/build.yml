@@ -105,7 +105,7 @@ on:
       use_nomount:
         description: 'NoMount'
         required: true
-        default: true
+        default: false
         type: boolean
       use_fgetpriority:
         description: 'fgetpriority'
@@ -220,7 +220,7 @@ on:
         type: boolean
       use_nomount:
         required: false
-        default: true
+        default: false
         type: boolean
       use_fgetpriority:
         required: false
@@ -693,6 +693,14 @@ jobs:
               fi
             fi
           done
+          if ls commit_info/pgsize_migration_fixed_* >/dev/null 2>&1; then
+            if grep -l '^false$' commit_info/pgsize_migration_fixed_* >/dev/null 2>&1; then
+              out "pgsize_migration_fixed=false"
+              out "pgsize_migration_failed_subs=$(grep -l '^false$' commit_info/pgsize_migration_fixed_* | sed "s/commit_info\/pgsize_migration_fixed_//" | tr '\n' ' ' | sed 's/ $//')"
+            else
+              out "pgsize_migration_fixed=true"
+            fi
+          fi
           if [ -f "commit_info/driver_version" ]; then
             out "driver_version=$(cat commit_info/driver_version)"
           fi
@@ -732,7 +740,7 @@ jobs:
             ${{ env.RELEASE_UNAME }}
             > - **Time**: `${{ needs.setup.outputs.build_timestamp }}`
             > - **Builder**: `${{ needs.setup.outputs.build_user }}@${{ needs.setup.outputs.build_host }}`
-            - **Ccache Speedup**: ${{ inputs.use_ccache && '✅' || '❌' }}　**Unicode Bypass Fix**: ✅
+            - **Ccache Speedup**: ${{ inputs.use_ccache && '✅' || '❌' }}　**Unicode Bypass Fix**: ✅　**pgsize_migration Fix**: ${{ steps.ksu_info.outputs.pgsize_migration_fixed == 'true' && '✅' || (steps.ksu_info.outputs.pgsize_migration_failed_subs && format('❌ ({0})', steps.ksu_info.outputs.pgsize_migration_failed_subs) || '❌') }}
             - **CVE-2026-43499 Fix**: ${{ steps.ksu_info.outputs.cve_43499_fixed == 'true' && '✅' || format('❌ ({0})', steps.ksu_info.outputs.cve_43499_failed_subs) }}　**CVE-2026-64560 Fix**: ${{ steps.ksu_info.outputs.cve_64560_fixed == 'true' && '✅' || format('❌ ({0})', steps.ksu_info.outputs.cve_64560_failed_subs) }}　**CVE-2026-98260 Fix**: ${{ steps.ksu_info.outputs.cve_98260_fixed == 'true' && '✅' || format('❌ ({0})', steps.ksu_info.outputs.cve_98260_failed_subs) }}
             - **ADIOS I/O Scheduler**: ${{ inputs.use_adios && matrix.kv != '6.1' && '✅' || '❌' }}${{ env.ADIOS_MODULE_LINK && format(' ({0})', env.ADIOS_MODULE_LINK) || '' }}　**LZ4/ZSTD ZRAM**: ${{ inputs.use_lz4_zstd && matrix.kv == '6.12' && '✅' || '❌' }}
             - **Droidspaces**: ${{ inputs.use_droidspaces && '✅' || '❌' }}　**NTSync**: ${{ inputs.use_droidspaces && '✅' || '❌' }}　**TMPFS**: ✅

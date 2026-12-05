@@ -106,7 +106,7 @@ jobs:
       use_lz4_zstd: false
       use_droidspaces: false
       use_rekernel: false
-      use_vpnhide: false
+      use_vpnhide: true
       use_nomount: false
       use_fgetpriority: true
       sync_upstream: false

@@ -1,8 +1,8 @@
 From: github-actions <actions@github.com>
-Date: Sun, 13 Dec 2026 08:57:31 +0000
+Date: Tue, 15 Dec 2026 15:09:51 +0000
 Subject: [PATCH] SUSFS inline hooks for gki-android14-6.1-lts
 X-Kernel-Target-Branch: android14-6.1-lts
-X-Kernel-Target-Commit: 56ad3316d796018d71ae69bde83a51b3cce4c61e
+X-Kernel-Target-Commit: 9025edaf034ac0f9dd9423455934c31b101e807a
 X-SUSFS-Source-Ref: origin/gki-android14-6.1
 X-SUSFS-Source-Commit: fda3dab6d5a65fbd7e883760d49c311bdf8313d9
 
@@ -1727,10 +1727,10 @@ index 846f9455ae..9f56335e14 100644
  }
  
 diff --git a/fs/read_write.c b/fs/read_write.c
-index e0f5debf89..a96cccf769 100644
+index 977322e62d..3144c35fe9 100644
 --- a/fs/read_write.c
 +++ b/fs/read_write.c
-@@ -618,8 +618,18 @@ ssize_t ksys_read(unsigned int fd, char __user *buf, size_t count)
+@@ -620,8 +620,18 @@ ssize_t ksys_read(unsigned int fd, char __user *buf, size_t count)
  	return ret;
  }
  
@@ -2417,7 +2417,7 @@ index 50e53b9222..6eb375477b 100644
  	if (copy_to_user(name, &tmp, sizeof(tmp)))
  		return -EFAULT;
 diff --git a/mm/memory.c b/mm/memory.c
-index 8eb79a9ca7..e60aab8105 100644
+index 053eea650d..74f5d80ec3 100644
 --- a/mm/memory.c
 +++ b/mm/memory.c
 @@ -79,6 +79,9 @@
@@ -3116,7 +3116,7 @@ index be991f194a..0f67ca61cd 100644
  	audit_log_format(ab, " tclass=%s", tclass);
  
 diff --git a/security/selinux/hooks.c b/security/selinux/hooks.c
-index c25ac86181..99624d4953 100644
+index 1e2eaa7a06..7f3f965373 100644
 --- a/security/selinux/hooks.c
 +++ b/security/selinux/hooks.c
 @@ -105,6 +105,15 @@
@@ -3297,7 +3297,7 @@ index c25ac86181..99624d4953 100644
  static int selinux_inode_getxattr(struct dentry *dentry, const char *name)
  {
  	const struct cred *cred = current_cred();
-@@ -6608,6 +6772,161 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
+@@ -6610,6 +6774,161 @@ static int selinux_setprocattr(const char *name, void *value, size_t size)
  	return error;
  }
  
@@ -3459,7 +3459,7 @@ index c25ac86181..99624d4953 100644
  static int selinux_ismaclabel(const char *name)
  {
  	return (strcmp(name, XATTR_SELINUX_SUFFIX) == 0);
-@@ -7169,8 +7488,13 @@ static struct security_hook_list selinux_hooks[] __lsm_ro_after_init = {
+@@ -7171,8 +7490,13 @@ static struct security_hook_list selinux_hooks[] __lsm_ro_after_init = {
  	LSM_HOOK_INIT(inode_permission, selinux_inode_permission),
  	LSM_HOOK_INIT(inode_setattr, selinux_inode_setattr),
  	LSM_HOOK_INIT(inode_getattr, selinux_inode_getattr),
@@ -3473,7 +3473,7 @@ index c25ac86181..99624d4953 100644
  	LSM_HOOK_INIT(inode_getxattr, selinux_inode_getxattr),
  	LSM_HOOK_INIT(inode_listxattr, selinux_inode_listxattr),
  	LSM_HOOK_INIT(inode_removexattr, selinux_inode_removexattr),
-@@ -7244,8 +7568,11 @@ static struct security_hook_list selinux_hooks[] __lsm_ro_after_init = {
+@@ -7246,8 +7570,11 @@ static struct security_hook_list selinux_hooks[] __lsm_ro_after_init = {
  	LSM_HOOK_INIT(d_instantiate, selinux_d_instantiate),
  
  	LSM_HOOK_INIT(getprocattr, selinux_getprocattr),

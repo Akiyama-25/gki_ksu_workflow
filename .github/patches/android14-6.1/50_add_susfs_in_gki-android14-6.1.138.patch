@@ -1,10 +1,10 @@
 From: github-actions <actions@github.com>
-Date: Sun, 13 Dec 2026 08:57:24 +0000
+Date: Tue, 29 Dec 2026 03:15:30 +0000
 Subject: [PATCH] SUSFS inline hooks for gki-android14-6.1-2025-06_r17
 X-Kernel-Target-Branch: refs/tags/android14-6.1-2025-06_r17
 X-Kernel-Target-Commit: b736d0489dcde491f3fb9e8a1ab814845924f1f7
 X-SUSFS-Source-Ref: origin/gki-android14-6.1
-X-SUSFS-Source-Commit: fda3dab6d5a65fbd7e883760d49c311bdf8313d9
+X-SUSFS-Source-Commit: 8e40074a7961d44c71500c46957352da448a2030
 
 ---
  block/ioprio.c                 |  22 +-
@@ -3485,7 +3485,7 @@ index e7ad39d6a7..eb91ecaf1d 100644
  	LSM_HOOK_INIT(secctx_to_secid, selinux_secctx_to_secid),
  	LSM_HOOK_INIT(release_secctx, selinux_release_secctx),
 diff --git a/security/selinux/selinuxfs.c b/security/selinux/selinuxfs.c
-index 755325a94a..8347aff598 100644
+index 755325a94a..72f39f5338 100644
 --- a/security/selinux/selinuxfs.c
 +++ b/security/selinux/selinuxfs.c
 @@ -43,6 +43,21 @@
@@ -3516,9 +3516,8 @@ index 755325a94a..8347aff598 100644
  
 +#ifdef CONFIG_KSU_SUSFS
 +	if (likely(current_uid().val >= 10000 && ksu_selinux_hide_running)) {
-+		void *data = fake_status;
-+		if (data) {
-+			filp->private_data = data;
++		if (READ_ONCE(fake_status)) {
++			WRITE_ONCE(filp->private_data, fake_status);
 +			return 0;
 +		}
 +	}
@@ -3531,10 +3530,11 @@ index 755325a94a..8347aff598 100644
  
 +#ifdef CONFIG_KSU_SUSFS
 +	if (static_branch_unlikely(&fake_status_initialize_key)) {
-+		if (!fake_status)
++		if (!READ_ONCE(fake_status))
 +			initialize_fake_status();
 +	}
 +#endif // #ifdef CONFIG_KSU_SUSFS
++
  	return 0;
  }
  

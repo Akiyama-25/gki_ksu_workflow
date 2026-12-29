@@ -77,23 +77,23 @@
       },
       "81": {
         "asb_date": "2026-06",
-        "default_r": "r56",
+        "default_r": "r57",
         "supported_r": [
-          "r56",
+          "r57",
           "none"
         ],
-        "commit": "5cc1a43763327140d833cd988263587137be1eeb",
-        "commit_date": "2026-12-23 09:50:35 -0800"
+        "commit": "cc1fd45bc5b3118724186868309fa53e5df39dfe",
+        "commit_date": "2026-12-28 09:42:34 -0800"
       },
       "92": {
         "asb_date": "2026-09",
-        "default_r": "r27",
+        "default_r": "r28",
         "supported_r": [
-          "r27",
+          "r28",
           "none"
         ],
-        "commit": "3d65f22706af222200896d757d66c2529c2c3a29",
-        "commit_date": "2026-12-20 19:58:36 +0000"
+        "commit": "98e92b18e35d52626f1b3cace09a0ed903f84190",
+        "commit_date": "2026-12-23 17:31:32 -0800"
       },
       "123": {
         "asb_date": "lts",
